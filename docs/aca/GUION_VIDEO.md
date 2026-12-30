@@ -8,6 +8,13 @@ a la base de datos. Duración máxima: 5 minutos.
 
 ## Cómo grabarlo
 
+**Demostración guiada (recomendado):** abran `http://IP_PUBLICA/petfriend/public/demo.php`.
+Es una sola pantalla para compartir mientras graban: muestra la aplicación en
+vivo, los subtítulos con lo que dice cada integrante, el cronómetro de 5 minutos
+y botones hacia la consola de AWS. En **⚙ Preparar** escriben sus nombres y la
+página arma el enlace para compartir con el equipo. Se avanza con **Av Pág** o
+con el botón ▶.
+
 - Hagan una reunión (Meet, Teams o Zoom) con las **3 cámaras encendidas** y
   graben la reunión con pantalla compartida. Así los tres aparecen todo el
   tiempo, que es lo más seguro frente a la rúbrica.
