@@ -50,6 +50,10 @@ class AuthController extends Controller
 
             // Guardar con el modelo
             $userModel = $this->model('User');
+            if ($userModel->findByCorreo($data['correo'])) {
+                echo json_encode(['success' => false, 'message' => 'Ese correo ya está registrado']);
+                exit;
+            }
             $resultado = $userModel->create($data);
 
             if ($resultado) {

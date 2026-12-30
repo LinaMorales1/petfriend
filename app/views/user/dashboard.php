@@ -2,7 +2,7 @@
 $comentariosPorPub = $comentariosPorPub ?? [];
 $likesPorPub = $likesPorPub ?? [];
 ?>
-<link rel="stylesheet" href="/petfriend/public/css/inicio.css?v=5">
+<link rel="stylesheet" href="/petfriend/public/css/Inicio.css?v=5">
 
 <h3 class="mb-4">Publicaciones recientes</h3>
 

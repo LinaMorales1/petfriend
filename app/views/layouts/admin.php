@@ -6,7 +6,7 @@ function isActive($route, $currentUrl)
 }
 ?>
 
-<link rel="stylesheet" href="/petfriend/public/css/inicio.css">
+<link rel="stylesheet" href="/petfriend/public/css/Inicio.css">
 
 <div class="d-flex">
     <!-- Sidebar -->

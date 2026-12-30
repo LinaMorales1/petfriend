@@ -42,3 +42,9 @@ public/storage/
 *.orig
 *.sql
 *.sqlite
+
+# Credenciales reales del servidor
+config/config.local.php
+
+# El esquema de la base sí se versiona
+!db/schema.sql
