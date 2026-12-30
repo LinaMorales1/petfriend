@@ -16,8 +16,9 @@
 #
 #  --- Opción A: base de datos en Amazon RDS (recomendada) -------------
 #    sudo DB_HOST=mi-base.xxxx.us-east-1.rds.amazonaws.com \
-#         DB_ADMIN_USER=admin DB_ADMIN_PASS='ClaveMaestraRDS' \
-#         DB_PASS='ClaveDeLaApp' bash provision.sh
+#         DB_ADMIN_USER=admin bash provision.sh
+#    (pide por teclado la clave maestra de RDS; la clave del usuario de la
+#     aplicación se genera sola)
 #
 #  --- Opción B: MariaDB dentro de la misma EC2 ------------------------
 #    sudo DB_PASS='ClaveDeLaApp' bash provision.sh
@@ -52,6 +53,14 @@ paso() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 fallo() { printf '\n\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || fallo "Ejecute el script con sudo."
+
+# Si se indica el usuario maestro de RDS sin su clave, se pide por teclado
+# (no queda escrita en el comando ni en el historial de la terminal).
+if [ -n "$DB_ADMIN_USER" ] && [ -z "$DB_ADMIN_PASS" ]; then
+    read -r -s -p "Clave del usuario maestro de RDS ($DB_ADMIN_USER): " DB_ADMIN_PASS < /dev/tty
+    echo
+    [ -n "$DB_ADMIN_PASS" ] || fallo "La clave del usuario maestro no puede estar vacía."
+fi
 
 case "$DB_NAME$DB_USER" in
     *[!A-Za-z0-9_]*) fallo "DB_NAME y DB_USER solo pueden tener letras, números y guion bajo." ;;
