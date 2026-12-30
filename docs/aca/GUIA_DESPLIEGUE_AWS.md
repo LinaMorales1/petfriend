@@ -180,11 +180,11 @@ En el navegador:
 1. `http://IP_PUBLICA/petfriend/public/conexion.php`
    Debe decir **Conexión exitosa** y mostrar el ID de la instancia EC2, el
    endpoint de RDS, la versión del motor, la fila **Conexión cifrada** (TLS 1.3)
-   y las tablas con cero registros de usuarios.
+   y las tablas con la cantidad de registros de cada una. Anoten los números.
 2. `http://IP_PUBLICA/` → **Registrarse** → crear un usuario → iniciar sesión.
 3. Adopciones → **Publicar** → crear una publicación con foto.
 4. Volver a `conexion.php` y recargar: los conteos de `usuarios`,
-   `publicaciones` y `adopciones` aumentaron. **Esa es la evidencia de escritura
+   `publicaciones` y `adopciones` aumentaron en uno. **Esa es la evidencia de escritura
    y lectura reales en la base.**
 
 Prueba adicional por terminal, desde la instancia (se ve muy bien en el video):
@@ -239,6 +239,7 @@ Para que no se generen cobros:
 | El script dice que no pudo entrar a RDS | El endpoint o la clave están mal, RDS aún no está *Disponible*, o `petfriend-db-sg` no tiene la regla 3306 desde `petfriend-web-sg`. |
 | `conexion.php` muestra error de conexión | Revisen `sudo cat /var/www/html/petfriend/config/config.local.php` y vuelvan a ejecutar el script. |
 | Error al subir la foto | Vuelvan a ejecutar el script: recrea `public/uploads` con permisos para Apache. |
+| Tras reiniciar el laboratorio `conexion.php` no conecta | La base puede haber quedado *Detenida*. RDS → `petfriend-db` → Acciones → **Iniciar** y esperar a *Disponible*. |
 | En Learner Lab la IP cambió | Al detener e iniciar la instancia cambia la IP pública. Usen la nueva; no hay que reinstalar nada. |
 | Ver errores de PHP | `sudo tail -n 50 /var/log/apache2/error.log` |
 

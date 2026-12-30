@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prueba de extremo a extremo de Pet Friend, ejecutada en el propio servidor:
-# registra un usuario de demostración, inicia sesión, publica con foto, reacciona
-# y comenta, y comprueba que los registros quedaron en la base de datos.
+# registra un usuario de demostración, inicia sesión, publica con foto y
+# comprueba que los registros quedaron en la base de datos.
 #
 #   sudo bash /var/www/html/petfriend/deploy/aws/prueba_e2e.sh
 #
