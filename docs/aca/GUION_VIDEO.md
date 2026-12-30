@@ -17,6 +17,9 @@ a la base de datos. Duración máxima: 5 minutos.
 - Tengan abiertas estas pestañas, en este orden: consola EC2 (instancia), grupos
   de seguridad, consola RDS, terminal conectada a la instancia, `conexion.php`
   y la aplicación en la pantalla de registro.
+- En Learner Lab la **IP pública cambia** cada vez que se inicia el laboratorio:
+  antes de grabar, inicien el lab, copien la IP nueva de la instancia y abran la
+  aplicación escribiendo `http://` al principio (no hay HTTPS).
 - Ensayen una vez con cronómetro. Si se pasan, recorten la parte 2.
 
 ## Reparto y tiempos
@@ -24,16 +27,16 @@ a la base de datos. Duración máxima: 5 minutos.
 | # | Tiempo | Quién | Qué se ve en pantalla | Qué dice |
 |---|---|---|---|---|
 | 1 | 0:00 – 0:35 | **Integrante 1** | Las 4 cámaras; luego el diagrama de arquitectura del informe | Presenta al equipo (cada uno dice su nombre). "Desplegamos Pet Friend, una aplicación web de adopción de mascotas hecha en PHP con arquitectura MVC, en Amazon Web Services. Usamos una instancia EC2 como servidor web y una base de datos MariaDB en Amazon RDS." |
-| 2 | 0:35 – 1:45 | **Integrante 2** | Consola EC2: instancia `petfriend-web` en ejecución; pestaña de detalles; grupo `petfriend-web-sg` | "Lanzamos la instancia desde EC2, Lanzar instancias. Elegimos la imagen Ubuntu Server 24.04, el tipo t3.micro de la capa gratuita y creamos un par de claves para entrar por SSH. Le asignamos IP pública y este grupo de seguridad, que funciona como cortafuegos: deja entrar HTTP por el puerto 80 desde cualquier lugar y SSH por el 22 solo desde nuestra IP." Muestra el estado *En ejecución* y la IP pública. |
-| 3 | 1:45 – 2:45 | **Integrante 3** | Consola RDS: `petfriend-db` disponible, endpoint; grupo `petfriend-db-sg`; terminal con el final del script | "La base de datos está en Amazon RDS con motor MariaDB, sin acceso público. Su grupo de seguridad solo acepta el puerto 3306 cuando la conexión viene del grupo de seguridad del servidor web, así que desde Internet nadie puede llegar a la base." Pasa a la terminal: "Nos conectamos a la instancia y ejecutamos un script que instala Apache y PHP, descarga el proyecto desde GitHub, crea la base y las tablas en RDS y guarda el endpoint y las credenciales en un archivo de configuración que no está en el repositorio." |
+| 2 | 0:35 – 1:45 | **Integrante 2** | Consola EC2: instancia `petfriend-web` en ejecución; pestaña de detalles; grupo `petfriend-web-sg` | "Lanzamos la instancia desde EC2, Lanzar instancias. Elegimos la imagen Ubuntu Server 24.04, el tipo t3.micro y el par de claves del laboratorio. Le asignamos IP pública, el rol del laboratorio para administrarla con Session Manager desde el navegador, y este grupo de seguridad, que funciona como cortafuegos: deja entrar HTTP por el puerto 80 desde cualquier lugar y SSH por el 22 solo desde nuestra IP." Muestra el estado *En ejecución* y la IP pública. |
+| 3 | 1:45 – 2:45 | **Integrante 3** | Consola RDS: `petfriend-db` disponible, endpoint; grupo `petfriend-db-sg`; terminal con el final del script | "La base de datos está en Amazon RDS con motor MariaDB, sin acceso público. Su grupo de seguridad solo acepta el puerto 3306 cuando la conexión viene del grupo de seguridad del servidor web, así que desde Internet nadie puede llegar a la base." Pasa a la terminal: "Nos conectamos a la instancia con Session Manager y ejecutamos un script que instala Apache y PHP, descarga el proyecto desde GitHub, crea la base y las tablas en RDS y guarda el endpoint y las credenciales en un archivo de configuración que no está en el repositorio. La conexión entre el servidor y la base viaja cifrada con TLS." |
 | 4 | 2:45 – 4:25 | **Integrante 4** | Navegador: `conexion.php` → registro → login → publicar → `conexion.php` otra vez → consulta en terminal | "Esta página consulta la base en vivo: dice conexión exitosa, muestra el ID de nuestra instancia y el endpoint de RDS. Hay cero usuarios." Registra un usuario, inicia sesión y crea una publicación con foto. Recarga `conexion.php`: "Ahora hay un usuario, una publicación y una solicitud de adopción: los datos se escribieron en RDS." Ejecuta en la terminal la consulta `SELECT` de la guía y se ve la fila recién creada. |
-| 5 | 4:25 – 4:55 | **Integrante 1** | Las 4 cámaras | "Aprendimos a separar el servidor web de la base de datos, a controlar el acceso con grupos de seguridad y a no dejar credenciales en el código. El mayor reto fue que la aplicación venía configurada para un computador local y hubo que adaptarla a Linux y a una base remota. Gracias." |
+| 5 | 4:25 – 4:55 | **Integrante 1** | Las 4 cámaras | "Aprendimos a separar el servidor web de la base de datos, a controlar el acceso con grupos de seguridad y a no dejar credenciales en el código. El mayor reto fue que la aplicación venía configurada para un computador local y hubo que adaptarla a Linux y a una base remota que solo acepta conexiones cifradas. Gracias." |
 
 ## Lista de verificación antes de entregar
 
 - [ ] Dura 5:00 o menos.
 - [ ] Los 4 aparecen en cámara y cada uno habla.
-- [ ] Se explicó cómo se creó la instancia (AMI, tipo, par de claves, grupo de seguridad).
+- [ ] Se explicó cómo se creó la instancia (AMI, tipo, par de claves, rol, grupo de seguridad).
 - [ ] Se ve la instancia *En ejecución* y la aplicación abriendo por la IP pública.
 - [ ] Se ve una conexión real a la base: `conexion.php` antes y después, y la consulta SQL.
 - [ ] En el video no se ve ninguna contraseña (ojo con la terminal al pegar el comando).

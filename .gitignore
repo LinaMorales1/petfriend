@@ -48,3 +48,8 @@ config/config.local.php
 
 # El esquema de la base sí se versiona
 !db/schema.sql
+
+# Entregables del ACA con datos del equipo y de la cuenta (no se publican)
+docs/aca/capturas/
+docs/aca/*.docx
+docs/aca/*.pdf

@@ -117,43 +117,43 @@ EC2 → Instancias → **Lanzar instancias**.
 | Nombre | `petfriend-web` |
 | Imagen (AMI) | **Ubuntu Server 24.04 LTS** (64 bits x86) |
 | Tipo | `t3.micro` (o `t2.micro`), apto para capa gratuita |
-| Par de claves | Crear nuevo → `petfriend-key` (RSA, `.pem`) y guardar el archivo |
+| Par de claves | En AWS Academy Learner Lab: `vockey` (ya existe). En una cuenta propia: crear uno nuevo |
 | Red | VPC predeterminada, **asignar IP pública: habilitar** |
 | Firewall | Seleccionar grupo existente → `petfriend-web-sg` |
 | Almacenamiento | 8 GB gp3 |
+| Detalles avanzados → Perfil de instancia de IAM | En Learner Lab: `LabInstanceProfile` (permite abrir la terminal con Session Manager) |
 
 Lanzar y esperar a que diga **En ejecución** y *2/2 comprobaciones superadas*.
 Copien la **dirección IPv4 pública**.
 
 ## Paso 5. Conectarse e instalar la aplicación
 
-Conectarse: seleccionar la instancia → **Conectar** → *EC2 Instance Connect* →
-Conectar (abre una terminal en el navegador). También sirve SSH:
+Conectarse: seleccionar la instancia → **Conectar** → pestaña **Session
+Manager** → Conectar. Abre una terminal en el navegador sin usar SSH ni archivos
+de claves (funciona porque la instancia tiene el perfil `LabInstanceProfile`).
+Si la pestaña aparece deshabilitada, esperen un par de minutos después de lanzar
+la instancia.
 
-```bash
-ssh -i petfriend-key.pem ubuntu@IP_PUBLICA
-```
-
-Ya dentro de la instancia, un solo comando instala todo. Cambien el endpoint y
-las claves por los suyos.
+Ya dentro de la instancia, dos comandos instalan todo. Cambien el endpoint por
+el suyo. **La clave maestra de RDS no va en el comando:** el script la pide por
+teclado y no la muestra. La clave del usuario de la aplicación la genera el
+propio script.
 
 **Opción A – con Amazon RDS:**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/LinaMorales1/petfriend/main/deploy/aws/provision.sh -o provision.sh
-sudo DB_HOST=petfriend-db.abc123xyz.us-east-1.rds.amazonaws.com \
-     DB_ADMIN_USER=admin DB_ADMIN_PASS='ClaveMaestraDeRDS' \
-     DB_PASS='ClaveParaLaApp2026' bash provision.sh
+sudo DB_HOST=petfriend-db.abc123xyz.us-east-1.rds.amazonaws.com DB_ADMIN_USER=admin bash provision.sh
 ```
 
 **Opción B – base de datos en la misma instancia:**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/LinaMorales1/petfriend/main/deploy/aws/provision.sh -o provision.sh
-sudo DB_PASS='ClaveParaLaApp2026' bash provision.sh
+sudo bash provision.sh
 ```
 
-Las claves no pueden llevar comilla simple ni barra invertida.
+El script se puede volver a ejecutar las veces que haga falta; no borra datos.
 
 ### Qué hace el script (para explicarlo en el video)
 
@@ -163,8 +163,10 @@ Las claves no pueden llevar comilla simple ni barra invertida.
 3. Configura Apache: activa `mod_rewrite` y `.htaccess`, bloquea el acceso web a
    `app/`, `config/`, `core/`, `db/` y `.git`, e impide ejecutar PHP en la carpeta
    de subidas.
-4. Crea la base `pet_friend` y un usuario `petfriend` que solo tiene permisos
-   sobre esa base, e importa `db/schema.sql` (8 tablas y los catálogos).
+4. Descarga el paquete de certificados de Amazon RDS (RDS exige conexiones
+   cifradas con TLS), crea la base `pet_friend` y un usuario `petfriend` que solo
+   tiene permisos sobre esa base, e importa `db/schema.sql` (8 tablas y los
+   catálogos).
 5. Escribe `config/config.local.php` con el endpoint y las credenciales. Ese
    archivo no está en git; solo lo pueden leer `root` y Apache.
 6. Abre la página de prueba desde la propia instancia y confirma que responde.
@@ -177,8 +179,8 @@ En el navegador:
 
 1. `http://IP_PUBLICA/petfriend/public/conexion.php`
    Debe decir **Conexión exitosa** y mostrar el ID de la instancia EC2, el
-   endpoint de RDS, la versión del motor y las tablas con cero registros de
-   usuarios.
+   endpoint de RDS, la versión del motor, la fila **Conexión cifrada** (TLS 1.3)
+   y las tablas con cero registros de usuarios.
 2. `http://IP_PUBLICA/` → **Registrarse** → crear un usuario → iniciar sesión.
 3. Adopciones → **Publicar** → crear una publicación con foto.
 4. Volver a `conexion.php` y recargar: los conteos de `usuarios`,
@@ -188,7 +190,7 @@ En el navegador:
 Prueba adicional por terminal, desde la instancia (se ve muy bien en el video):
 
 ```bash
-mariadb -h ENDPOINT_RDS -u petfriend -p pet_friend -e "SELECT ID_USUARIO, NOMBRES, CIUDAD, ROL FROM usuarios; SELECT id, titulo, estado, fecha FROM publicaciones;"
+mariadb --ssl-ca=/etc/ssl/certs/rds-global-bundle.pem -h ENDPOINT_RDS -u admin -p pet_friend -e "SELECT ID_USUARIO, NOMBRES, CIUDAD, ROL FROM usuarios; SELECT id, titulo, estado, fecha FROM publicaciones;"
 ```
 
 Prueba de que la base no está expuesta: desde el computador de la casa,
@@ -225,13 +227,15 @@ Para que no se generen cobros:
 2. RDS → `petfriend-db` → Acciones → **Eliminar** (sin instantánea final).
 3. EC2 → Grupos de seguridad → eliminar `petfriend-db-sg` y luego
    `petfriend-web-sg`.
-4. EC2 → Pares de claves → eliminar `petfriend-key`.
+4. Si crearon un par de claves propio, eliminarlo en EC2 → Pares de claves
+   (`vockey` es del laboratorio y no se toca).
 
 ## Problemas frecuentes
 
 | Síntoma | Causa y solución |
 |---|---|
-| La página no abre (se queda cargando) | Falta la regla HTTP 80 en `petfriend-web-sg`, o están usando `https://`. Usen `http://`. |
+| La página no abre (se queda cargando) | Falta la regla HTTP 80 en `petfriend-web-sg`, o el navegador cambió la dirección a `https://`. Escriban la dirección completa empezando por `http://`. |
+| Error `3159 Connections using insecure transport are prohibited` | RDS exige TLS. Actualicen el proyecto y vuelvan a ejecutar el script: descarga los certificados y activa la conexión cifrada. |
 | El script dice que no pudo entrar a RDS | El endpoint o la clave están mal, RDS aún no está *Disponible*, o `petfriend-db-sg` no tiene la regla 3306 desde `petfriend-web-sg`. |
 | `conexion.php` muestra error de conexión | Revisen `sudo cat /var/www/html/petfriend/config/config.local.php` y vuelvan a ejecutar el script. |
 | Error al subir la foto | Vuelvan a ejecutar el script: recrea `public/uploads` con permisos para Apache. |
