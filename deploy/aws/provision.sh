@@ -79,6 +79,15 @@ case "$DB_HOST" in
     localhost|127.0.0.1) BD_LOCAL=1; DB_HOST="127.0.0.1" ;;
 esac
 
+# Amazon RDS exige conexiones cifradas (TLS). Se usa el paquete de
+# certificados que publica AWS para verificar la identidad del servidor.
+DB_SSL_CA=""
+OPC_TLS=()
+if [ "$BD_LOCAL" -eq 0 ]; then
+    DB_SSL_CA="/etc/ssl/certs/rds-global-bundle.pem"
+    OPC_TLS=(--ssl-ca="$DB_SSL_CA")
+fi
+
 # ---------------------------------------------------------------------
 paso "1/6 Instalando Apache, PHP y cliente de base de datos"
 # ---------------------------------------------------------------------
@@ -110,6 +119,12 @@ if command -v mariadb >/dev/null 2>&1; then
     CLIENTE_SQL="mariadb"
 else
     CLIENTE_SQL="mysql"
+fi
+
+if [ -n "$DB_SSL_CA" ]; then
+    curl -fsSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem -o "$DB_SSL_CA" \
+        || fallo "No se pudo descargar el paquete de certificados de Amazon RDS."
+    chmod 644 "$DB_SSL_CA"
 fi
 
 # ---------------------------------------------------------------------
@@ -201,7 +216,7 @@ SQL
 elif [ -n "$DB_ADMIN_USER" ]; then
     # Con el usuario maestro de RDS se crea la base y un usuario propio de
     # la aplicación que solo tiene permisos sobre esa base (mínimo privilegio).
-    MYSQL_PWD="$DB_ADMIN_PASS" "$CLIENTE_SQL" -h "$DB_HOST" -P "$DB_PORT" -u "$DB_ADMIN_USER" --connect-timeout=15 <<SQL \
+    MYSQL_PWD="$DB_ADMIN_PASS" "$CLIENTE_SQL" ${OPC_TLS[@]+"${OPC_TLS[@]}"} -h "$DB_HOST" -P "$DB_PORT" -u "$DB_ADMIN_USER" --connect-timeout=15 <<SQL \
         || fallo "No se pudo entrar a RDS con el usuario maestro. Revise el endpoint, la clave y que el grupo de seguridad de la base permita el puerto $DB_PORT desde el grupo de seguridad de esta instancia."
 $SQL_BASE
 CREATE USER IF NOT EXISTS '$DB_USER'@'%' IDENTIFIED BY '$DB_PASS';
@@ -210,24 +225,25 @@ GRANT ALL PRIVILEGES ON \`$DB_NAME\`.* TO '$DB_USER'@'%';
 FLUSH PRIVILEGES;
 SQL
 else
-    MYSQL_PWD="$DB_PASS" "$CLIENTE_SQL" -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" --connect-timeout=15 -e "$SQL_BASE" \
+    MYSQL_PWD="$DB_PASS" "$CLIENTE_SQL" ${OPC_TLS[@]+"${OPC_TLS[@]}"} -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" --connect-timeout=15 -e "$SQL_BASE" \
         || fallo "No se pudo conectar a $DB_HOST con el usuario $DB_USER. Revise el endpoint, la clave y el grupo de seguridad de la base."
 fi
 
-MYSQL_PWD="$DB_PASS" "$CLIENTE_SQL" --default-character-set=utf8mb4 -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" < "$APP_DIR/db/schema.sql"
+MYSQL_PWD="$DB_PASS" "$CLIENTE_SQL" --default-character-set=utf8mb4 ${OPC_TLS[@]+"${OPC_TLS[@]}"} -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" < "$APP_DIR/db/schema.sql"
 echo "Esquema importado. Tablas:"
-MYSQL_PWD="$DB_PASS" "$CLIENTE_SQL" -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" -e "SHOW TABLES;"
+MYSQL_PWD="$DB_PASS" "$CLIENTE_SQL" ${OPC_TLS[@]+"${OPC_TLS[@]}"} -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" -e "SHOW TABLES;"
 
 # ---------------------------------------------------------------------
 paso "5/6 Escribiendo config/config.local.php"
 # ---------------------------------------------------------------------
-PF_HOST="$DB_HOST" PF_PORT="$DB_PORT" PF_NAME="$DB_NAME" PF_USER="$DB_USER" PF_PASS="$DB_PASS" \
+PF_HOST="$DB_HOST" PF_PORT="$DB_PORT" PF_NAME="$DB_NAME" PF_USER="$DB_USER" PF_PASS="$DB_PASS" PF_SSL_CA="$DB_SSL_CA" \
 php -r 'echo "<?php\n// Generado por deploy/aws/provision.sh. No subir a git.\nreturn " . var_export([
     "DB_HOST" => getenv("PF_HOST"),
     "DB_PORT" => getenv("PF_PORT"),
     "DB_NAME" => getenv("PF_NAME"),
     "DB_USER" => getenv("PF_USER"),
     "DB_PASS" => getenv("PF_PASS"),
+    "DB_SSL_CA" => (string) getenv("PF_SSL_CA"),
 ], true) . ";\n";' > "$APP_DIR/config/config.local.php"
 chown root:"$WEB_USER" "$APP_DIR/config/config.local.php"
 chmod 640 "$APP_DIR/config/config.local.php"

@@ -48,24 +48,31 @@ $servidor  = [];
 $tablas    = [];
 $usuarios  = [];
 $ms        = null;
+$cifrado   = null;
 
 try {
     $inicio = microtime(true);
+    $opciones = [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_TIMEOUT            => 5,
+    ];
+    if (DB_SSL_CA !== '') {
+        $opciones[PDO::MYSQL_ATTR_SSL_CA] = DB_SSL_CA;
+    }
     $pdo = new PDO(
         'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
         DB_USER,
         DB_PASS,
-        [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_TIMEOUT            => 5,
-        ]
+        $opciones
     );
     $servidor = $pdo->query(
         'SELECT VERSION() AS version, @@hostname AS hostname, DATABASE() AS base, CURRENT_USER() AS usuario, NOW() AS hora'
     )->fetch();
     $ms = round((microtime(true) - $inicio) * 1000, 1);
     $conectado = true;
+    $tls = $pdo->query("SHOW SESSION STATUS WHERE Variable_name IN ('Ssl_version', 'Ssl_cipher')")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $cifrado = !empty($tls['Ssl_cipher']) ? $tls['Ssl_version'] . ' · ' . $tls['Ssl_cipher'] : null;
 
     foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $tabla) {
         $tablas[$tabla] = (int) $pdo->query('SELECT COUNT(*) FROM `' . str_replace('`', '``', $tabla) . '`')->fetchColumn();
@@ -145,6 +152,7 @@ http_response_code($conectado ? 200 : 503);
                         <tr><th class="ps-3">Motor y versión</th><td><?= e($servidor['version']) ?></td></tr>
                         <tr><th class="ps-3">Nombre del servidor de BD</th><td class="text-break"><?= e($servidor['hostname']) ?></td></tr>
                         <tr><th class="ps-3">Base de datos</th><td><?= e($servidor['base']) ?></td></tr>
+                        <tr><th class="ps-3">Conexión cifrada</th><td><?= $cifrado ? '🔒 ' . e($cifrado) : 'No (sin TLS)' ?></td></tr>
                         <tr><th class="ps-3">Usuario conectado</th><td class="text-break"><?= e($servidor['usuario']) ?></td></tr>
                         <tr><th class="ps-3">Hora del servidor de BD</th><td><?= e($servidor['hora']) ?></td></tr>
                     <?php endif; ?>

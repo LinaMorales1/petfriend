@@ -20,6 +20,9 @@ $defaults = [
     'DB_NAME' => 'pet_friend',
     'DB_USER' => 'root',
     'DB_PASS' => '',
+    // Ruta del certificado de la autoridad (CA) para cifrar la conexión con TLS.
+    // Amazon RDS exige conexiones cifradas; en local se deja vacío.
+    'DB_SSL_CA' => '',
 ];
 
 foreach ($defaults as $key => $default) {

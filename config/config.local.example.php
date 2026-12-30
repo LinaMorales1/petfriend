@@ -12,4 +12,6 @@ return [
     'DB_NAME' => 'pet_friend',
     'DB_USER' => 'petfriend',
     'DB_PASS' => 'CAMBIAR_ESTA_CLAVE',
+    // Certificados de Amazon RDS (los descarga deploy/aws/provision.sh).
+    'DB_SSL_CA' => '/etc/ssl/certs/rds-global-bundle.pem',
 ];
