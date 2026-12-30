@@ -53,3 +53,4 @@ config/config.local.php
 docs/aca/capturas/
 docs/aca/*.docx
 docs/aca/*.pdf
+config/https_url.txt
