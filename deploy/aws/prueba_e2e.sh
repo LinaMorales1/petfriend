@@ -8,6 +8,7 @@
 # La clave del usuario de demostración se genera al azar y se guarda, junto con
 # el correo, en /root/petfriend_usuario_demo.txt (solo lectura para root).
 set -euo pipefail
+export LC_ALL=C
 
 BASE="http://localhost/petfriend/public"
 APP="/var/www/html/petfriend"
